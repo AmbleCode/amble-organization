@@ -3,6 +3,7 @@
   "name": "Amble Organization",
   "category": "addon",
   "description": "Turn Bots into a company: a CEO, coordinators and workers with goals and advisory budgets.",
+  "icon": "assets/icon.png",
   "requirements": {
     "paseo": ">=0.11.2 <1.0.0",
     "lyre": ">=0.2.0 <1.0.0 || 0.2.0-test"
