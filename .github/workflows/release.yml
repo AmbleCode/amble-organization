@@ -84,7 +84,7 @@ jobs:
             echo "REFUSED: v$VERSION already exists"; exit 1
           fi
       - name: Install the host compiler the checks read (no install scripts)
-        working-directory: amble
+        working-directory: amble/app
         run: |
           set -euo pipefail
           npm install --global npm@11.18.0 --ignore-scripts --no-audit --no-fund
@@ -125,7 +125,7 @@ jobs:
       - name: Apply the checks Amble applies to a published package
         run: |
           set -euo pipefail
-          NODE_PATH="$PWD/amble/node_modules" python3 -B \
+          NODE_PATH="$PWD/amble/app/node_modules" python3 -B \
             amble/scripts/built-extension-delivery/release.py verify-addon --id "$ID" \
             --archive "$ARCHIVE" --extract "$RUNNER_TEMP/unpacked" --any-bytes
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
