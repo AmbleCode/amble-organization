@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineAgentTool, type AgentToolDefinition } from "@lyre/plugin/server";
+import { defineAgentTool, type AgentToolDefinition } from "@amble/plugin/server";
 import {
   GOAL_STATUS,
   OrgError,

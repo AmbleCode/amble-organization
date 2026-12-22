@@ -6,7 +6,7 @@ vi.mock("../client/screen", () => ({ OrganizationScreen: () => null }));
 
 const root = path.resolve(import.meta.dirname, "..");
 const read = (name: string) => JSON.parse(readFileSync(path.join(root, name), "utf8"));
-const manifest = read("paseo-plugin.json");
+const manifest = read("amble-plugin.json");
 const pkg = read("package.json");
 
 it("manifest names the add-on and points at an icon that ships", () => {
@@ -27,7 +27,7 @@ it("package.json ships both entry points, the licence and the code directories",
   expect(pkg.type).toBe("module");
   expect(pkg.license).toBe("Apache-2.0");
   for (const entry of [
-    "paseo-plugin.json",
+    "amble-plugin.json",
     "index.client.tsx",
     "index.server.ts",
     "client",
@@ -44,7 +44,7 @@ it("package.json ships both entry points, the licence and the code directories",
 
 it("peer dependencies name the host SDK and runtime ranges", () => {
   expect(Object.keys(pkg.peerDependencies).sort()).toEqual([
-    "@lyre/plugin",
+    "@amble/plugin",
     "react",
     "react-native",
     "zod",

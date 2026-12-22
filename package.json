@@ -5,7 +5,7 @@
   "description": "A CEO, coordinators and workers over Amble Bots, with goals and advisory budgets.",
   "license": "Apache-2.0",
   "files": [
-    "paseo-plugin.json",
+    "amble-plugin.json",
     "index.client.tsx",
     "index.server.ts",
     "client",
@@ -20,7 +20,7 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@lyre/plugin": ">=0.11.2 <0.12.0",
+    "@amble/plugin": ">=0.11.2 <0.12.0",
     "react": ">=19 <20",
     "react-native": ">=0.81 <0.84",
     "zod": "^4.0.0"

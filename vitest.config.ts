@@ -2,19 +2,19 @@ import { realpathSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
-// Add-on source imports the plugin SDK as @lyre/plugin. The host ships it as the workspace
-// package @getpaseo/plugin, which is not built in a fresh checkout, so load its TypeScript source.
-// node_modules is a link to the host's app/node_modules (see .github/workflows/test.yml).
-const sdk = path.join(realpathSync(path.resolve("node_modules/@getpaseo/plugin")), "src");
-const sdkEntry = (subpath: string) => path.join(sdk, subpath, "index.ts");
+// The host app workspace. node_modules is a link to its node_modules (see .github/workflows/test.yml),
+// so its parent is the app, and the plugin SDK source sits in packages/plugin/src. The SDK is not built
+// in a fresh checkout, so the tests load that TypeScript source under every name an add-on may use.
+const app = path.dirname(realpathSync(path.resolve("node_modules")));
+const sdk = path.join(app, "packages/plugin/src");
+const sdkAliases = [
+  { find: /^@(?:amble|getpaseo|lyre)\/plugin$/, replacement: path.join(sdk, "index.ts") },
+  { find: /^@(?:amble|getpaseo|lyre)\/plugin\/(server|client)$/, replacement: `${sdk}/$1/index.ts` },
+  { find: /^@(?:amble|getpaseo|lyre)\/plugin\/(.+)$/, replacement: `${sdk}/$1.ts` },
+];
 
 export default defineConfig({
-  resolve: {
-    alias: [
-      { find: /^@lyre\/plugin$/, replacement: sdkEntry("") },
-      { find: /^@lyre\/plugin\/(server|client)$/, replacement: `${sdk}/$1/index.ts` },
-    ],
-  },
+  resolve: { alias: sdkAliases },
   test: {
     include: ["tests/**/*.test.{ts,tsx}"],
     maxWorkers: 1,
