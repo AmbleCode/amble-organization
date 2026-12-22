@@ -1,0 +1,52 @@
+name: Test
+
+# Runs this add-on's tests against the Amble host packages (plugin SDK, React, test tools).
+# Uses no secrets and has read-only access. Do not add a pull_request_target trigger.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The Amble commit whose packages the tests load; keep it equal to the release workflow's.
+  AMBLE_CHECKS_REF: fd3014e31275b06546884920cccf37c4a2c9d43c
+
+jobs:
+  test:
+    name: Vitest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: addon
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AmbleCode/Amble
+          ref: ${{ env.AMBLE_CHECKS_REF }}
+          path: amble
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: amble/.nvmrc
+      - name: Install the host packages (no install scripts)
+        working-directory: amble/app
+        run: |
+          set -euo pipefail
+          npm install --global npm@11.18.0 --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Link the host packages and run the tests
+        working-directory: addon
+        run: |
+          set -euo pipefail
+          ln -s "$GITHUB_WORKSPACE/amble/app/node_modules" node_modules
+          npm test

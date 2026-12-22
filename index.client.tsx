@@ -1,4 +1,4 @@
-import type { PluginClientContext } from "@lyre/plugin/client";
+import type { PluginClientContext } from "@amble/plugin/client";
 import { OrganizationScreen } from "./client/screen";
 
 export default function contribute(client: PluginClientContext) {

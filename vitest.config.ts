@@ -1,16 +1,24 @@
-import { fileURLToPath } from "node:url";
+import { realpathSync } from "node:fs";
+import path from "node:path";
 import { defineConfig } from "vitest/config";
 
-const plugin = (p: string) =>
-  fileURLToPath(new URL(`../../packages/plugin/src/${p}`, import.meta.url));
+// The host app workspace. node_modules is a link to its node_modules (see .github/workflows/test.yml),
+// so its parent is the app, and the plugin SDK source sits in packages/plugin/src. The SDK is not built
+// in a fresh checkout, so the tests load that TypeScript source under every name an add-on may use.
+const app = path.dirname(realpathSync(path.resolve("node_modules")));
+const sdk = path.join(app, "packages/plugin/src");
+const sdkAliases = [
+  { find: /^@(?:amble|getpaseo|lyre)\/plugin$/, replacement: path.join(sdk, "index.ts") },
+  { find: /^@(?:amble|getpaseo|lyre)\/plugin\/(server|client)$/, replacement: `${sdk}/$1/index.ts` },
+  { find: /^@(?:amble|getpaseo|lyre)\/plugin\/(.+)$/, replacement: `${sdk}/$1.ts` },
+];
 
-// The daemon resolves the plugin SDK specifiers itself; tests point them at the SDK source.
 export default defineConfig({
-  resolve: {
-    alias: [
-      { find: /^@lyre\/plugin\/server$/, replacement: plugin("server/index.ts") },
-      { find: /^@lyre\/plugin$/, replacement: plugin("index.ts") },
-    ],
+  resolve: { alias: sdkAliases },
+  test: {
+    include: ["tests/**/*.test.{ts,tsx}"],
+    maxWorkers: 1,
+    fileParallelism: false,
+    testTimeout: 60_000,
   },
-  test: { include: ["tests/**/*.test.ts"], maxWorkers: 1, fileParallelism: false },
 });

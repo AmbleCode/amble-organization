@@ -1,4 +1,4 @@
-import { defineRpc } from "@lyre/plugin";
+import { defineRpc } from "@amble/plugin";
 import { z } from "zod";
 import {
   AUTONOMY,

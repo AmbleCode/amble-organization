@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRpc, type PluginScreenProps } from "@lyre/plugin/client";
+import { useRpc, type PluginScreenProps } from "@amble/plugin/client";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import * as a from "../shared/actions";
 import type { Autonomy, Role } from "../shared/model";

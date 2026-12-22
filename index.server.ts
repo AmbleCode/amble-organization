@@ -1,4 +1,4 @@
-import type { PluginServerContext } from "@lyre/plugin/server";
+import type { PluginServerContext } from "@amble/plugin/server";
 import { OrgError } from "./shared/model";
 import * as a from "./shared/actions";
 import { createService, type Actor } from "./server/service";
