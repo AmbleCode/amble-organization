@@ -200,7 +200,14 @@ export function createService(store: Store, now: () => Date = () => new Date()) 
         roleOf(o, input.roleId);
         o.budgets = o.budgets.filter((b) => b.roleId !== input.roleId);
         if (input.tokens === null && input.costUsd === null) return;
-        o.budgets.push({ ...input, advisory: true });
+        // Copy the known fields: RPC callers pass their whole input, and the stored schema is strict.
+        o.budgets.push({
+          roleId: input.roleId,
+          period: input.period,
+          tokens: input.tokens,
+          costUsd: input.costUsd,
+          advisory: true,
+        });
       });
     },
 
