@@ -27,7 +27,7 @@ env:
   ID: amble-organization
   REHEARSE: ${{ github.event_name == 'pull_request' || inputs.rehearse }}
   # The Amble commit whose packaging checks this workflow applies.
-  AMBLE_CHECKS_REF: fd3014e31275b06546884920cccf37c4a2c9d43c
+  AMBLE_CHECKS_REF: 13b084327cd6abeaa4d6a7387c36ff5f08c1b3e6
 
 jobs:
   package:
@@ -65,7 +65,7 @@ jobs:
           version="$(node -p "require('./addon/package.json').version")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "VERSION=$version" >> "$GITHUB_ENV"
-          if ! node amble/scripts/plugin-release.mjs newer "$ID" "$version"; then
+          if ! node amble-checks/scripts/plugin-release.mjs newer "$ID" "$version"; then
             [[ "$REHEARSE" == true ]] || exit 1
             echo "::warning::$version is already offered; raise the version before publishing"
           fi
