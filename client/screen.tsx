@@ -17,8 +17,10 @@ const AUTONOMY_LABEL: Record<Autonomy, string> = {
 const BUDGET_PREFIX = { ok: "Budget: ", warn: "Near budget: ", over: "Over budget: " } as const;
 const message = (error: unknown) => {
   const text = error instanceof Error ? error.message : "";
-  // Server errors are "CODE: sentence"; the sentence is what a person needs.
-  return text.includes(": ") ? text.slice(text.indexOf(": ") + 2) : "That did not work. Try again.";
+  // Refusals are "CODE: sentence", followed by the host's request details. Only the sentence is for
+  // the person; anything else, such as a validator dump, is replaced.
+  const found = /\b(?:ORG|ROLE|GOAL)_[A-Z_]+: (.+?)(?: requestType=|$)/.exec(text);
+  return found ? found[1]! : "That did not work, and nothing was changed. Try again.";
 };
 
 export function OrganizationScreen({ theme }: PluginScreenProps) {
@@ -85,7 +87,7 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [orgId, setOrgId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ at: string; text: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const alive = useRef(true);
   useEffect(() => () => void (alive.current = false), []);
@@ -101,7 +103,7 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
   useEffect(() => void refresh(), [refresh]);
 
   /** One change at a time: a second tap while one is pending is ignored, and the form keeps its text. */
-  const run = async (change: () => Promise<unknown>) => {
+  const run = async (at: string, change: () => Promise<unknown>) => {
     if (busy) return false;
     setBusy(true);
     setNotice(null);
@@ -110,12 +112,20 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
       await refresh();
       return true;
     } catch (error) {
-      if (alive.current) setNotice(message(error));
+      if (alive.current) setNotice({ at, text: message(error) });
       return false;
     } finally {
       if (alive.current) setBusy(false);
     }
   };
+
+  // Shown beside the control that failed: the screen scrolls, so one banner at the top goes unseen.
+  const problem = (at: string) =>
+    notice?.at === at ? (
+      <Text accessibilityRole="alert" style={s.error}>
+        {notice.text}
+      </Text>
+    ) : null;
 
   const Button = ({
     label,
@@ -196,12 +206,6 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
         Roles and goals are saved on this computer. They organize your Bots and grant nothing: each
         Bot keeps its own computer, tools and permissions.
       </Text>
-      {notice ? (
-        <Text accessibilityRole="alert" style={s.error}>
-          {notice}
-        </Text>
-      ) : null}
-
       {!org ? (
         <View style={s.card}>
           <Text style={s.text}>Create an Organization to give a Bot the CEO role.</Text>
@@ -240,7 +244,7 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
               primary
               disabled={!name.trim() || !ceoBot.trim()}
               onPress={() =>
-                void run(async () => {
+                void run("create", async () => {
                   const created = await rpc.create({
                     name: name.trim(),
                     autonomy: newAutonomy,
@@ -253,6 +257,7 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
               }
             />
           </View>
+          {problem("create")}
         </View>
       ) : (
         <>
@@ -280,7 +285,9 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
                   key={k}
                   label={AUTONOMY_LABEL[k]}
                   selected={org.autonomy === k}
-                  onPress={() => void run(() => rpc.autonomy({ orgId: org.id, autonomy: k }))}
+                  onPress={() =>
+                    void run("autonomy", () => rpc.autonomy({ orgId: org.id, autonomy: k }))
+                  }
                 />
               ))}
             </View>
@@ -289,6 +296,7 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
                 ? "Bots are told to ask you before spending money, posting externally, hiring or using a connected account."
                 : "Bots are told to work on their own until an advisory budget is over. Budgets warn; they cannot stop a Bot."}
             </Text>
+            {problem("autonomy")}
           </View>
 
           <View style={{ gap: 8 }}>
@@ -332,11 +340,12 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
                     <Button
                       label={`Remove ${role.title}`}
                       onPress={() =>
-                        void run(() => rpc.removeRole({ orgId: org.id, roleId: role.id }))
+                        void run(role.id, () => rpc.removeRole({ orgId: org.id, roleId: role.id }))
                       }
                     />
                   ) : null}
                 </View>
+                {problem(role.id)}
               </View>
             ))}
           </View>
@@ -380,7 +389,7 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
                 primary
                 disabled={!parent || !roleTitle.trim() || !roleBot.trim()}
                 onPress={() =>
-                  void run(async () => {
+                  void run("add-role", async () => {
                     await rpc.addRole({
                       orgId: org.id,
                       parentId: parent!,
@@ -394,6 +403,7 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
                 }
               />
             </View>
+            {problem("add-role")}
           </View>
 
           <View style={s.card}>
@@ -420,7 +430,7 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
                 primary
                 disabled={!budgetTarget}
                 onPress={() =>
-                  void run(() =>
+                  void run("budget", () =>
                     rpc.budget({
                       orgId: org.id,
                       roleId: budgetTarget!,
@@ -432,6 +442,7 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
                 }
               />
             </View>
+            {problem("budget")}
           </View>
 
           <View style={{ gap: 8 }}>
@@ -452,7 +463,7 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
                   <Button
                     label={`Mark ${g.text.slice(0, 40)} as ${nextStatus(g.status)}`}
                     onPress={() =>
-                      void run(() =>
+                      void run(g.id, () =>
                         rpc.updateGoal({
                           orgId: org.id,
                           goalId: g.id,
@@ -465,13 +476,14 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
                     <Button
                       label={`Cancel ${g.text.slice(0, 40)}`}
                       onPress={() =>
-                        void run(() =>
+                        void run(g.id, () =>
                           rpc.updateGoal({ orgId: org.id, goalId: g.id, status: "cancelled" }),
                         )
                       }
                     />
                   ) : null}
                 </View>
+                {problem(g.id)}
               </View>
             ))}
             <View style={s.card}>
@@ -494,7 +506,7 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
                   primary
                   disabled={!owner || !goalText.trim()}
                   onPress={() =>
-                    void run(async () => {
+                    void run("new-goal", async () => {
                       await rpc.addGoal({
                         orgId: org.id,
                         ownerRoleId: owner!,
@@ -505,6 +517,7 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
                   }
                 />
               </View>
+              {problem("new-goal")}
             </View>
           </View>
 
@@ -520,7 +533,7 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
                     label="Delete Organization"
                     primary
                     onPress={() =>
-                      void run(async () => {
+                      void run("delete", async () => {
                         await rpc.remove({ orgId: org.id });
                         setConfirmDelete(false);
                         setOrgId(null);
@@ -533,6 +546,7 @@ export function OrganizationScreen({ theme }: PluginScreenProps) {
                 <Button label="Delete…" onPress={() => setConfirmDelete(true)} />
               )}
             </View>
+            {problem("delete")}
           </View>
         </>
       )}
