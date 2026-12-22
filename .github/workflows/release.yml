@@ -65,7 +65,7 @@ jobs:
           version="$(node -p "require('./addon/package.json').version")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "VERSION=$version" >> "$GITHUB_ENV"
-          if ! node amble-checks/scripts/plugin-release.mjs newer "$ID" "$version"; then
+          if ! node amble/scripts/plugin-release.mjs newer "$ID" "$version"; then
             [[ "$REHEARSE" == true ]] || exit 1
             echo "::warning::$version is already offered; raise the version before publishing"
           fi
